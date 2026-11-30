@@ -22,7 +22,7 @@ export async function checkMongoDb() {
   try {
     if (!client) {
       configureDns();
-      client = new MongoClient(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 2000 });
+      client = new MongoClient(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
       await client.connect();
       database = client.db(process.env.MONGODB_DB);
     }
@@ -33,6 +33,8 @@ export async function checkMongoDb() {
       database: database.databaseName,
     };
   } catch (error) {
+    console.error('MongoDB health check failed:', error.code || error.name, error.message);
+    await client?.close().catch(() => {});
     client = undefined;
     database = undefined;
     return {
