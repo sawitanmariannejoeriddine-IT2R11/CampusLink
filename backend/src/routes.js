@@ -3,17 +3,10 @@ import { checkMongoDb } from './db/mongodb.js';
 import { checkPostgres } from './db/postgres.js';
 import { databaseRouteNotImplemented } from './middleware/notImplemented.js';
 import { registerRoomRoutes } from './rooms.js';
+import { registerAuthRoutes } from './auth.js';
+import { registerCampusesRoute, registerAnalyticsRoutes, registerIntegrationRoutes } from './dataRoutes.js';
 
 function registerPlaceholderRoutes(router) {
-  router.post('/auth/login', databaseRouteNotImplemented);
-  router.get('/auth/me', databaseRouteNotImplemented);
-
-  router.get('/campuses', databaseRouteNotImplemented);
-  router.get('/rooms', databaseRouteNotImplemented);
-  router.get('/rooms/:id', databaseRouteNotImplemented);
-  router.post('/rooms', databaseRouteNotImplemented);
-  router.patch('/rooms/:id', databaseRouteNotImplemented);
-
   router.get('/reservations', databaseRouteNotImplemented);
   router.post('/reservations', databaseRouteNotImplemented);
   router.patch('/reservations/:id/cancel', databaseRouteNotImplemented);
@@ -24,10 +17,7 @@ function registerPlaceholderRoutes(router) {
   router.post('/service-requests/:id/comments', databaseRouteNotImplemented);
   router.patch('/service-requests/:id/status', databaseRouteNotImplemented);
 
-  router.get('/analytics/summary', databaseRouteNotImplemented);
   router.get('/analytics/export', databaseRouteNotImplemented);
-
-  router.get('/integration/events', databaseRouteNotImplemented);
   router.get('/integration/status', databaseRouteNotImplemented);
   router.post('/integration/process-pending', databaseRouteNotImplemented);
 }
@@ -61,7 +51,11 @@ export function registerRoutes(app) {
     return res.json(response);
   });
 
+  registerAuthRoutes(router);
+  registerCampusesRoute(router);
   registerRoomRoutes(router);
+  registerAnalyticsRoutes(router);
+  registerIntegrationRoutes(router);
   registerPlaceholderRoutes(router);
   app.use('/api', router);
 }

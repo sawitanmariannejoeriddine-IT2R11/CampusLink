@@ -43,6 +43,34 @@ export async function checkMongoDb() {
   }
 }
 
+export async function getMongoDatabase() {
+  if (!process.env.MONGODB_URI || !process.env.MONGODB_DB ||
+      process.env.MONGODB_URI === 'YOUR_MONGODB_ATLAS_CONNECTION_STRING') {
+    const error = new Error('MongoDB is not configured.');
+    error.code = 'NOT_CONFIGURED';
+    throw error;
+  }
+
+  if (!client) {
+    configureDns();
+    client = new MongoClient(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
+    await client.connect();
+  }
+  database = client.db(process.env.MONGODB_DB);
+  return database;
+}
+
+export async function ensureMongoIndexes() {
+  const db = await getMongoDatabase();
+  await Promise.all([
+    db.collection('service_requests').createIndex({ status: 1, priority: 1 }),
+    db.collection('service_requests').createIndex({ requesterId: 1 }),
+    db.collection('activity_logs').createIndex({ requestId: 1 }),
+    db.collection('integration_events').createIndex({ eventId: 1 }, { unique: true }),
+  ]);
+  return db;
+}
+
 export async function closeMongoDb() {
   if (client) await client.close();
   client = undefined;

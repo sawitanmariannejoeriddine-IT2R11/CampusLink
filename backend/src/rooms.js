@@ -1,4 +1,5 @@
 import { queryPostgres } from './db/postgres.js';
+import { authenticate, requireRole } from './auth.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATUSES = ['available', 'maintenance'];
@@ -10,7 +11,7 @@ const ROOM_SELECT = `
          c.id as campus_id, c.name as campus_name
   from rooms r
   join buildings b on b.id = r.building_id
-  join campuses c on c.id = b.campus_id`;
+  join campuses c on c.id = r.campus_id`;
 
 function toRoom(row) {
   return {
@@ -42,7 +43,7 @@ async function findRoom(id) {
 }
 
 export function registerRoomRoutes(router) {
-  router.get('/rooms', async (req, res) => {
+  router.get('/rooms', authenticate, async (req, res) => {
     const { campus, building, capacity, availability, date, timeSlot } = req.query;
     const where = [];
     const params = [];
@@ -82,7 +83,7 @@ export function registerRoomRoutes(router) {
     }
   });
 
-  router.get('/rooms/:id', async (req, res) => {
+  router.get('/rooms/:id', authenticate, async (req, res) => {
     if (!UUID_RE.test(req.params.id)) return fail(res, 404, 'ROOM_NOT_FOUND', 'Room not found.');
     try {
       const room = await findRoom(req.params.id);
@@ -93,7 +94,7 @@ export function registerRoomRoutes(router) {
     }
   });
 
-  router.post('/rooms', async (req, res) => {
+  router.post('/rooms', authenticate, requireRole(['admin', 'administrator']), async (req, res) => {
     const { buildingId, campusId, name, capacity, status = 'available' } = req.body || {};
     if (!buildingId || !UUID_RE.test(buildingId)) return fail(res, 400, 'INVALID_INPUT', 'buildingId is required and must be a valid id.');
     if (typeof name !== 'string' || !name.trim()) return fail(res, 400, 'INVALID_INPUT', 'name is required.');
@@ -107,8 +108,8 @@ export function registerRoomRoutes(router) {
         return fail(res, 422, 'CAMPUS_MISMATCH', 'The building does not belong to that campus.');
       }
       const inserted = await queryPostgres(
-        'insert into rooms (building_id, name, capacity, status) values ($1, $2, $3, $4) returning id',
-        [buildingId, name.trim(), capacity, status],
+        'insert into rooms (building_id, campus_id, name, capacity, status) values ($1, $2, $3, $4, $5) returning id',
+        [buildingId, building.rows[0].campus_id, name.trim(), capacity, status],
       );
       return res.status(201).json({ data: await findRoom(inserted.rows[0].id), meta: {} });
     } catch (error) {
@@ -116,9 +117,9 @@ export function registerRoomRoutes(router) {
     }
   });
 
-  router.patch('/rooms/:id', async (req, res) => {
+  router.patch('/rooms/:id', authenticate, requireRole(['admin', 'administrator']), async (req, res) => {
     if (!UUID_RE.test(req.params.id)) return fail(res, 404, 'ROOM_NOT_FOUND', 'Room not found.');
-    const { name, capacity, status, buildingId } = req.body || {};
+    const { name, capacity, status, buildingId, campusId } = req.body || {};
     const sets = [];
     const params = [];
 
@@ -136,11 +137,28 @@ export function registerRoomRoutes(router) {
     }
     if (buildingId !== undefined) {
       if (!UUID_RE.test(buildingId)) return fail(res, 400, 'INVALID_INPUT', 'buildingId must be a valid id.');
-      params.push(buildingId); sets.push(`building_id = $${params.length}`);
     }
-    if (!sets.length) return fail(res, 400, 'INVALID_INPUT', 'Send at least one field to update.');
+    if (campusId !== undefined) {
+      if (!UUID_RE.test(campusId)) return fail(res, 400, 'INVALID_INPUT', 'campusId must be a valid id.');
+    }
+    if (!sets.length && buildingId === undefined && campusId === undefined) {
+      return fail(res, 400, 'INVALID_INPUT', 'Send at least one field to update.');
+    }
 
     try {
+      if (buildingId !== undefined || campusId !== undefined) {
+        const existing = await findRoom(req.params.id);
+        if (!existing) return fail(res, 404, 'ROOM_NOT_FOUND', 'Room not found.');
+        const finalBuildingId = buildingId || existing.buildingId;
+        const finalCampusId = campusId || existing.campusId;
+        const building = await queryPostgres('select campus_id from buildings where id = $1', [finalBuildingId]);
+        if (!building.rows[0]) return fail(res, 422, 'BUILDING_NOT_FOUND', 'The building does not exist.');
+        if (building.rows[0].campus_id !== finalCampusId) {
+          return fail(res, 422, 'CAMPUS_MISMATCH', 'The building does not belong to that campus.');
+        }
+        params.push(finalBuildingId); sets.push(`building_id = $${params.length}`);
+        params.push(finalCampusId); sets.push(`campus_id = $${params.length}`);
+      }
       params.push(req.params.id);
       const updated = await queryPostgres(`update rooms set ${sets.join(', ')} where id = $${params.length} returning id`, params);
       if (!updated.rows[0]) return fail(res, 404, 'ROOM_NOT_FOUND', 'Room not found.');
