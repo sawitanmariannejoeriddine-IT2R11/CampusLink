@@ -24,7 +24,6 @@ create table if not exists users (
 create table if not exists rooms (
   id uuid primary key default gen_random_uuid(),
   building_id uuid not null references buildings(id),
-  campus_id uuid not null references campuses(id),
   name text not null,
   capacity integer not null check (capacity > 0),
   status text not null check (status in ('available', 'maintenance')),
@@ -62,7 +61,6 @@ create table if not exists integration_outbox (
 
 create index if not exists buildings_campus_id_idx on buildings (campus_id);
 create index if not exists rooms_building_id_idx on rooms (building_id);
-create index if not exists rooms_campus_id_idx on rooms (campus_id);
 create index if not exists reservations_room_id_idx on reservations (room_id);
 create index if not exists reservations_user_id_idx on reservations (user_id);
 create index if not exists reservations_lookup_idx on reservations (reservation_date, time_slot, status);

@@ -11,7 +11,7 @@ const ROOM_SELECT = `
          c.id as campus_id, c.name as campus_name
   from rooms r
   join buildings b on b.id = r.building_id
-  join campuses c on c.id = r.campus_id`;
+  join campuses c on c.id = b.campus_id`;
 
 function toRoom(row) {
   return {
@@ -108,8 +108,8 @@ export function registerRoomRoutes(router) {
         return fail(res, 422, 'CAMPUS_MISMATCH', 'The building does not belong to that campus.');
       }
       const inserted = await queryPostgres(
-        'insert into rooms (building_id, campus_id, name, capacity, status) values ($1, $2, $3, $4, $5) returning id',
-        [buildingId, building.rows[0].campus_id, name.trim(), capacity, status],
+        'insert into rooms (building_id, name, capacity, status) values ($1, $2, $3, $4) returning id',
+        [buildingId, name.trim(), capacity, status],
       );
       return res.status(201).json({ data: await findRoom(inserted.rows[0].id), meta: {} });
     } catch (error) {
@@ -157,7 +157,6 @@ export function registerRoomRoutes(router) {
           return fail(res, 422, 'CAMPUS_MISMATCH', 'The building does not belong to that campus.');
         }
         params.push(finalBuildingId); sets.push(`building_id = $${params.length}`);
-        params.push(finalCampusId); sets.push(`campus_id = $${params.length}`);
       }
       params.push(req.params.id);
       const updated = await queryPostgres(`update rooms set ${sets.join(', ')} where id = $${params.length} returning id`, params);
