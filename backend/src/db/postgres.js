@@ -30,6 +30,10 @@ export async function checkPostgres() {
   }
 }
 
+export async function queryPostgres(text, params = []) {
+  return getPool().query(text, params);
+}
+
 export async function closePostgres() {
   if (pool) await pool.end();
   pool = undefined;

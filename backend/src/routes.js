@@ -2,6 +2,7 @@ import express from 'express';
 import { checkMongoDb } from './db/mongodb.js';
 import { checkPostgres } from './db/postgres.js';
 import { databaseRouteNotImplemented } from './middleware/notImplemented.js';
+import { registerRoomRoutes } from './rooms.js';
 
 function registerPlaceholderRoutes(router) {
   router.post('/auth/login', databaseRouteNotImplemented);
@@ -60,6 +61,7 @@ export function registerRoutes(app) {
     return res.json(response);
   });
 
+  registerRoomRoutes(router);
   registerPlaceholderRoutes(router);
   app.use('/api', router);
 }
