@@ -94,3 +94,19 @@ Use the authoritative documentation in `docs/`, especially the API contract,
 database design, integration requirements, security requirements, and
 acceptance criteria. Do not claim database endpoints work until they are
 implemented and tested.
+
+## Live Dashboard and Facilities setup
+
+1. Create a Supabase PostgreSQL schema by running `sql/schema.sql` against the
+   configured database.
+2. Insert real campus, building, room, and user records through the Supabase
+   SQL editor or parameterized application operations.
+3. Set `DATABASE_URL`, `MONGODB_URI`, `MONGODB_DB`, and `JWT_SECRET` in a
+   local backend `.env` file. Do not commit that file.
+4. Start the backend and frontend, switch the frontend to Live API mode, and
+   sign in with a user that exists in the PostgreSQL `users` table.
+5. MongoDB must contain `service_requests` and `integration_events` collections
+   before dashboard analytics and integration events are available.
+
+The room and campus endpoints use PostgreSQL. Dashboard analytics combines
+PostgreSQL room/reservation counts with MongoDB open service-request counts.
