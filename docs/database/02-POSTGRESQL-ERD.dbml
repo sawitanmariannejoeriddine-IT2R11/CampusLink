@@ -1,0 +1,89 @@
+// CampusLink PostgreSQL relational model
+// Scope: current MVP entities only. MongoDB service requests and integration
+// tables/outbox tables are excluded; no room campus_id is used.
+
+Enum user_role {
+  student
+  staff
+  admin
+  administrator
+}
+
+Enum room_status {
+  available
+  maintenance
+}
+
+Enum reservation_status {
+  active
+  cancelled
+}
+
+Enum reservation_time_slot {
+  "08:00-10:00"
+  "10:00-12:00"
+  "13:00-15:00"
+  "15:00-17:00"
+}
+
+Table campuses {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  name text [not null, unique]
+  location text [null]
+
+  Note: 'Each campus has a unique name. Location is optional.'
+}
+
+Table buildings {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  campus_id uuid [not null, ref: > campuses.id]
+  name text [not null]
+
+  indexes {
+    (campus_id, name) [unique]
+  }
+
+  Note: 'A building belongs to exactly one campus. Building names are unique within a campus.'
+}
+
+Table users {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  email text [not null, unique]
+  password_hash text [not null]
+  role user_role [not null]
+  name text [not null]
+
+  Note: 'The password hash supports login. Public API responses must expose only id, email, name, and role.'
+}
+
+Table rooms {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  building_id uuid [not null, ref: > buildings.id]
+  name text [not null]
+  capacity integer [not null]
+  status room_status [not null]
+
+  indexes {
+    (building_id, name) [unique]
+  }
+
+  Note: 'A room belongs to exactly one building. Campus is derived through buildings; rooms has no campus_id. Capacity must be greater than zero and has a CHECK (capacity > 0). Status is available or maintenance. No database default is currently modeled; the application supplies available when a room is created without status.'
+}
+
+Table reservations {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  room_id uuid [not null, ref: > rooms.id]
+  user_id uuid [not null, ref: > users.id]
+  reservation_date date [not null]
+  time_slot reservation_time_slot [not null]
+  status reservation_status [not null]
+  idempotency_key text [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (user_id, idempotency_key) [unique]
+  }
+
+  Note: 'Only active and cancelled statuses are supported. A partial unique constraint is required on (room_id, reservation_date, time_slot) where status = active. Status has no database default; reservation creation must set the active status explicitly.'
+}
+

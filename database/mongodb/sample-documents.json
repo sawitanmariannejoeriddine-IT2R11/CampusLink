@@ -1,0 +1,93 @@
+{
+  "service_requests": [
+    {
+      "_id": { "$oid": "671000000000000000000001" },
+      "requesterId": "11111111-1111-4111-8111-111111111111",
+      "title": "Projector lamp replacement",
+      "description": "The projector lamp in Innovation Lab 201 is flickering and needs replacement.",
+      "category": "IT",
+      "priority": "high",
+      "status": "in_progress",
+      "relatedRoomId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+      "createdAt": { "$date": "2026-11-12T09:15:00Z" },
+      "updatedAt": { "$date": "2026-11-12T09:45:00Z" }
+    },
+    {
+      "_id": { "$oid": "671000000000000000000002" },
+      "requesterId": "22222222-2222-4222-8222-222222222222",
+      "title": "Air conditioning inspection",
+      "description": "The air conditioner in Collaboration Room 104 needs inspection.",
+      "category": "Maintenance",
+      "priority": "normal",
+      "status": "open",
+      "relatedRoomId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+      "createdAt": { "$date": "2026-11-11T15:00:00Z" },
+      "updatedAt": { "$date": "2026-11-11T15:20:00Z" }
+    },
+    {
+      "_id": { "$oid": "671000000000000000000003" },
+      "requesterId": "33333333-3333-4333-8333-333333333333",
+      "title": "Network port activation",
+      "description": "Activate the network port at the presenter desk in Seminar Room 302.",
+      "category": "IT",
+      "priority": "low",
+      "status": "resolved",
+      "relatedRoomId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4",
+      "createdAt": { "$date": "2026-11-08T10:30:00Z" },
+      "updatedAt": { "$date": "2026-11-08T16:10:00Z" }
+    }
+  ],
+  "service_request_events": [
+    {
+      "_id": { "$oid": "672000000000000000000001" },
+      "serviceRequestId": { "$oid": "671000000000000000000001" },
+      "type": "status_changed",
+      "actorId": "44444444-4444-4444-8444-444444444444",
+      "createdAt": { "$date": "2026-11-12T09:40:00Z" },
+      "fromStatus": "open",
+      "toStatus": "in_progress"
+    },
+    {
+      "_id": { "$oid": "672000000000000000000002" },
+      "serviceRequestId": { "$oid": "671000000000000000000001" },
+      "type": "comment",
+      "actorId": "44444444-4444-4444-8444-444444444444",
+      "createdAt": { "$date": "2026-11-12T09:45:00Z" },
+      "body": "Replacement lamp is reserved for this afternoon."
+    },
+    {
+      "_id": { "$oid": "672000000000000000000003" },
+      "serviceRequestId": { "$oid": "671000000000000000000002" },
+      "type": "comment",
+      "actorId": "22222222-2222-4222-8222-222222222222",
+      "createdAt": { "$date": "2026-11-11T15:20:00Z" },
+      "body": "The unit is producing warm air from the rear vent."
+    },
+    {
+      "_id": { "$oid": "672000000000000000000004" },
+      "serviceRequestId": { "$oid": "671000000000000000000003" },
+      "type": "status_changed",
+      "actorId": "44444444-4444-4444-8444-444444444444",
+      "createdAt": { "$date": "2026-11-08T13:05:00Z" },
+      "fromStatus": "open",
+      "toStatus": "in_progress"
+    },
+    {
+      "_id": { "$oid": "672000000000000000000005" },
+      "serviceRequestId": { "$oid": "671000000000000000000003" },
+      "type": "status_changed",
+      "actorId": "44444444-4444-4444-8444-444444444444",
+      "createdAt": { "$date": "2026-11-08T16:10:00Z" },
+      "fromStatus": "in_progress",
+      "toStatus": "resolved"
+    },
+    {
+      "_id": { "$oid": "672000000000000000000006" },
+      "serviceRequestId": { "$oid": "671000000000000000000003" },
+      "type": "comment",
+      "actorId": "44444444-4444-4444-8444-444444444444",
+      "createdAt": { "$date": "2026-11-08T16:10:00Z" },
+      "body": "The network port is active and the presenter workstation connection was verified."
+    }
+  ]
+}
